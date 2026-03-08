@@ -100,6 +100,25 @@ Bun.serve({
 if (isDevelopment) {
   console.log(`🔥 HMR enabled for development`);
 }
+
+// Bridge server for curiosity_detection_image core_loop.py
+const BRIDGE_PORT = parseInt(process.env.BRIDGE_PORT || "7001", 10);
+const BRIDGE_ENABLED = process.env.BRIDGE_ENABLED !== "false";
+
+if (BRIDGE_ENABLED) {
+  const { bridgeApp } = await import("./server/routes/bridgeRoutes");
+
+  Bun.serve({
+    port: BRIDGE_PORT,
+    fetch(request) {
+      return bridgeApp.fetch(request);
+    },
+  });
+
+  console.log(`🌉 Bridge server running at http://localhost:${BRIDGE_PORT}`);
+  console.log(`   core_loop.py: python core_loop.py --bridge http://localhost:${BRIDGE_PORT}`);
+}
+
 console.log("");
 
 // Graceful shutdown

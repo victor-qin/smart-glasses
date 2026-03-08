@@ -4,6 +4,7 @@ import { TranscriptionManager } from "../manager/TranscriptionManager";
 import { AudioManager } from "../manager/AudioManager";
 import { StorageManager } from "../manager/StorageManager";
 import { InputManager } from "../manager/InputManager";
+import { FrameBridgeManager } from "../manager/FrameBridgeManager";
 
 /**
  * User — per-user state container.
@@ -31,12 +32,17 @@ export class User {
   /** Button presses and touchpad gestures */
   input: InputManager;
 
+  /** Continuous frame capture for the bridge endpoint */
+  frameBridge: FrameBridgeManager;
+
   constructor(public readonly userId: string) {
     this.photo = new PhotoManager(this);
     this.transcription = new TranscriptionManager(this);
     this.audio = new AudioManager(this);
     this.storage = new StorageManager(this);
     this.input = new InputManager(this);
+    const bridgeInterval = parseInt(process.env.BRIDGE_FRAME_INTERVAL_MS || "500", 10);
+    this.frameBridge = new FrameBridgeManager(this, bridgeInterval);
   }
 
   /** Wire up a glasses connection — sets up all event listeners */
@@ -44,17 +50,20 @@ export class User {
     this.appSession = session;
     this.transcription.setup(session);
     this.input.setup(session);
+    this.frameBridge.start();
     console.log(`📸 Camera ready for ${this.userId}`);
   }
 
   /** Disconnect glasses but keep user alive (photos, SSE clients stay) */
   clearAppSession(): void {
+    this.frameBridge.stop();
     this.transcription.destroy();
     this.appSession = null;
   }
 
   /** Nuke everything — call on full disconnect */
   cleanup(): void {
+    this.frameBridge.destroy();
     this.transcription.destroy();
     this.photo.destroy();
     this.appSession = null;

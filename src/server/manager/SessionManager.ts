@@ -25,6 +25,12 @@ export class SessionManager {
     return this.users.get(userId);
   }
 
+  /** Get the first connected user (for bridge endpoints when no userId specified) */
+  getFirst(): User | undefined {
+    const first = this.users.values().next();
+    return first.done ? undefined : first.value;
+  }
+
   /** Clean up and remove a user */
   remove(userId: string): void {
     const user = this.users.get(userId);
